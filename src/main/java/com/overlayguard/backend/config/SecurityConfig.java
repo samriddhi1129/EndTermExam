@@ -58,6 +58,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/api/auth/login",
+                    "/ws/**",
+                    "/ws-sockjs/**",
                     "/actuator/health",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",

@@ -70,6 +70,11 @@ Stateless **JWT Bearer** authentication (`Authorization: Bearer <token>`) using 
 | `JWT_ISSUER` | `overlay-detection-backend` | JWT `iss` claim |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Comma-separated allowed frontend origins |
 | `APP_SEED_ENABLED` | `false` | Set `true` (or use `dev` profile) to seed demo users |
+| `SCORING_MAX_BATCH_SIZE` | `50` | Maximum signals accepted per batch (`POST /api/sessions/{id}/signals`) |
+| `SCORING_FLAG_THRESHOLD` | `50.0` | Cumulative session score required to create/update a review-cue flag |
+| `SCORING_MEDIUM_THRESHOLD` | `25.0` | Score threshold for `MEDIUM` severity |
+| `SCORING_HIGH_THRESHOLD` | `50.0` | Score threshold for `HIGH` severity |
+| `SCORING_CRITICAL_THRESHOLD` | `100.0` | Score threshold for `CRITICAL` severity |
 | `SERVER_PORT` | `8080` | HTTP server port |
 
 ---
@@ -101,12 +106,24 @@ Once running, interactive API docs are available at:
 ### Running Tests
 ```bash
 mvn test
+node --test frontend/monitoring/test/*.test.mjs
 ```
 
 ---
 
-## Guidance for Contributors (Parts 2, 3, and 4)
+## Part 2 Extensions: Signal Detection, Scoring & WebSockets
 
-- **Part 2 (Signal Ingestion & Scoring):** Reuse `SignalRepository`, `SessionRepository`, `FlagRepository`, `SessionService`, and `ExamAuthorizationService`. Verify candidate session ownership via `SecurityUtils` before persisting signals. Never collect prohibited browser/OS telemetry.
-- **Part 3 (Frontend Dashboard):** All endpoints wrap payloads in `ApiResponse<T>` (`{ success, message, data, timestamp }`), paginate with `PagedResponse<T>`, and return `ApiErrorResponse` on errors.
+- **Browser Monitoring Module (`frontend/monitoring/`):**
+  - `createVisibilityMonitor`: Page Visibility API (`VISIBILITY_HIDDEN` / `VISIBILITY_VISIBLE`).
+  - `createOverlayMonitor`: Scoped `MutationObserver` on the exam container only, ignoring `[data-overlay-monitor-ui="true"]` and benign DOM/timer/progress updates while detecting fixed, fullscreen, high `z-index` overlays and injected iframes.
+  - `createSignalBatcher`: In-memory buffer (`maxBatchSize`, `flushIntervalMs`, `maxBufferSize`, duplicate suppression, exponential backoff retries, `keepalive` termination flush).
+  - `MONITORING_NOTICE_CONTENT` / `createMonitoringNoticeElement`: Visible disclosure stating signals collected, review purpose, proctor review, and non-punitive review-cue disclaimer.
+- **Database Migration:** [`V2__part2_signal_dedup.sql`](src/main/resources/db/migration/V2__part2_signal_dedup.sql) adds `client_event_id` uniqueness per session.
+- **WebSocket/STOMP:** `/ws` and `/ws-sockjs` authenticate JWT on `CONNECT` and authorize `/topic/exams/{id}/flags` subscriptions via `StompAuthChannelInterceptor` + `ExamAuthorizationService`.
+
+---
+
+## Guidance for Contributors (Parts 3 and 4)
+
+- **Part 3 (Frontend Dashboard):** Import `createExamIntegrityMonitor` from `frontend/monitoring/src/index.js` for the candidate exam view, and subscribe to `/topic/exams/{examId}/flags` via STOMP (`Authorization: Bearer <token>` in `CONNECT` headers) for the proctor live review dashboard. All REST endpoints wrap payloads in `ApiResponse<T>` (`{ success, message, data, timestamp }`), paginate with `PagedResponse<T>`, and return `ApiErrorResponse` on errors.
 - **Part 4 (Demo / E2E / Verification):** Use `dev` profile or `Test` fixtures; follow the review-cue wording in UI/docs.

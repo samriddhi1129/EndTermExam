@@ -15,6 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -30,6 +31,9 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(
     name = "signals",
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_signals_session_client_event", columnNames = {"session_id", "client_event_id"})
+    },
     indexes = {
         @Index(name = "idx_signals_session_id", columnList = "session_id"),
         @Index(name = "idx_signals_session_timestamp", columnList = "session_id, signal_timestamp"),
@@ -64,6 +68,9 @@ public class Signal {
 
     @Column(name = "batch_id", length = 100)
     private String batchId;
+
+    @Column(name = "client_event_id", length = 100)
+    private String clientEventId;
 
     @PrePersist
     protected void onCreate() {
@@ -129,6 +136,14 @@ public class Signal {
 
     public void setBatchId(String batchId) {
         this.batchId = batchId;
+    }
+
+    public String getClientEventId() {
+        return clientEventId;
+    }
+
+    public void setClientEventId(String clientEventId) {
+        this.clientEventId = clientEventId;
     }
 
     @Override

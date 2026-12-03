@@ -30,4 +30,7 @@ public interface FlagRepository extends JpaRepository<Flag, UUID> {
 
     @EntityGraph(attributePaths = {"session", "session.candidate", "exam"})
     List<Flag> findBySessionIdOrderByCreatedAtAsc(UUID sessionId);
+
+    @EntityGraph(attributePaths = {"session", "session.candidate", "exam"})
+    Optional<Flag> findTopBySessionIdOrderByCreatedAtDesc(UUID sessionId);
 }

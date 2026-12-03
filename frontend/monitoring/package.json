@@ -1,0 +1,17 @@
+{
+  "name": "@overlayguard/monitoring",
+  "version": "0.1.0",
+  "description": "First-party browser integrity monitoring module for controlled demonstration examinations",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
